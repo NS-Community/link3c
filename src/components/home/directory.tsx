@@ -10,7 +10,6 @@ export type DirectoryItem = {
   role: string;
   avatar: string;
   links: number;
-  accent: string;
 };
 
 export default function Directory({ items }: { items: DirectoryItem[] }) {
@@ -25,10 +24,10 @@ export default function Directory({ items }: { items: DirectoryItem[] }) {
   return (
     <section className="directory" aria-label="最近的页面">
       <div className="directory-head">
-        <div>
-          <h2 className="directory-title">最近创建的页面</h2>
-          <p className="directory-sub">{items.length} 个页面，按创建时间排。点进去看看别人怎么放链接。</p>
-        </div>
+        <h2 className="directory-title">
+          最近创建的页面
+          <span className="directory-count">{items.length}</span>
+        </h2>
         <label className="directory-search">
           <UiIcon name="search" size={14} />
           <input
@@ -39,6 +38,7 @@ export default function Directory({ items }: { items: DirectoryItem[] }) {
           />
         </label>
       </div>
+      <p className="directory-sub">新的排在前面。点进去看别人怎么放链接。</p>
 
       {filtered.length === 0 ? (
         <p className="directory-empty">没有匹配的页面。换个词，或者自己占一个地址。</p>
@@ -46,10 +46,10 @@ export default function Directory({ items }: { items: DirectoryItem[] }) {
         <div className="directory-list">
           {filtered.map((item) => (
             <Link key={item.slug} href={`/${item.slug}`} className="directory-row">
-              <span className="directory-avatar" data-accent={item.accent}>
+              <span className="directory-avatar">
                 {item.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.avatar} alt="" width={34} height={34} />
+                  <img src={item.avatar} alt="" width={36} height={36} />
                 ) : (
                   item.name.slice(0, 1)
                 )}
@@ -62,7 +62,9 @@ export default function Directory({ items }: { items: DirectoryItem[] }) {
                   {item.links ? <> · {item.links} 条链接</> : null}
                 </span>
               </span>
-              <UiIcon name="arrow-up-right" size={14} />
+              <span className="directory-go">
+                <UiIcon name="arrow-up-right" size={13} />
+              </span>
             </Link>
           ))}
         </div>

@@ -5,20 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import UiIcon from "@/components/ui-icon";
 
-/** 首页与注册页共用的「认领地址」表单。 */
-export default function ClaimForm({
-  host,
-  compact = false,
-  disabled = false,
-}: {
-  host: string;
-  compact?: boolean;
-  disabled?: boolean;
-}) {
+/** 首页与注册页共用的「占一个地址」表单。 */
+export default function ClaimForm({ host, disabled = false }: { host: string; disabled?: boolean }) {
   const router = useRouter();
   const [slug, setSlug] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -29,7 +20,7 @@ export default function ClaimForm({
     const res = await fetch("/api/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "register", slug, password, name }),
+      body: JSON.stringify({ action: "register", slug, password }),
     });
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
     setBusy(false);
@@ -44,33 +35,20 @@ export default function ClaimForm({
   return (
     <form className="claim-form" onSubmit={submit}>
       <div className="claim-box">
-        <div className="claim-row">
+        <label className="claim-row">
           <span className="claim-prefix">{host.replace(/^https?:\/\//, "")}/</span>
           <input
-            className="claim-input"
+            className="claim-input claim-input--name"
             value={slug}
             onChange={(event) => setSlug(event.target.value.toLowerCase())}
-            placeholder="你的用户名"
+            placeholder="用户名"
             aria-label="页面地址"
             autoComplete="off"
             spellCheck={false}
           />
-        </div>
+        </label>
 
-        {!compact ? (
-          <div className="claim-row claim-row--plain">
-            <input
-              className="claim-input"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="昵称（可以之后改）"
-              aria-label="昵称"
-              maxLength={40}
-            />
-          </div>
-        ) : null}
-
-        <div className="claim-row claim-row--plain">
+        <label className="claim-row">
           <input
             className="claim-input"
             type="password"
@@ -80,14 +58,14 @@ export default function ClaimForm({
             aria-label="密码"
             autoComplete="new-password"
           />
-        </div>
+        </label>
       </div>
 
       {error ? <div className="login-error">{error}</div> : null}
 
       <button className="btn btn-primary claim-submit" type="submit" disabled={busy || disabled}>
         <UiIcon name="circle-plus" size={15} color="#fff" />
-        {busy ? "正在创建…" : "创建我的页面"}
+        {busy ? "正在创建…" : "创建页面"}
       </button>
 
       {disabled ? (
@@ -96,7 +74,7 @@ export default function ClaimForm({
         </p>
       ) : (
         <p className="hint" style={{ margin: 0 }}>
-          已经有页面？<Link href="/login" style={{ color: "var(--accent)" }}>直接登录</Link>
+          已经有页面？<Link href="/login" style={{ color: "var(--accent)" }}>直接登录</Link>。昵称、头像进后台再填。
         </p>
       )}
     </form>

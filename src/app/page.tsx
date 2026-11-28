@@ -19,7 +19,6 @@ export default async function HomePage() {
     role: user.profile.role,
     avatar: user.profile.avatar,
     links: user.links.filter((link) => link.enabled).length,
-    accent: user.profile.theme.accent,
   }));
 
   return (
@@ -30,6 +29,7 @@ export default async function HomePage() {
             <UiIcon name="link-2" size={14} />
           </span>
           <span>link3c</span>
+          <span className="home-brand-note">开源的链接页</span>
         </Link>
         <nav className="home-nav">
           <Link href="/login" className="btn btn-sm">
@@ -43,27 +43,38 @@ export default async function HomePage() {
 
       <main className="home-main">
         <section className="claim">
-          <h1 className="claim-title">把你的入口，收进一个链接里</h1>
+          <h1 className="claim-title">创建一个链接页</h1>
           <p className="claim-sub">
-            视频、店铺、公众号、预约表和联系方式。一个地址发出去，别人点开就能找到你。
+            填一个地址和密码，就有自己的链接页。
+            <br />
+            链接、短链、二维码和统计，后台随时改。
           </p>
           <ClaimForm host={host} disabled={demo} />
         </section>
 
         <Directory items={items} />
 
-        <section className="facts" aria-label="说明">
+        <section className="facts" aria-label="这个页面能做什么">
           <div className="fact">
-            <span className="fact-label">一份数据</span>
-            <p>主页、短链、二维码指向同一份内容。改一次，三个地方一起变。</p>
+            <span className="fact-icon">
+              <UiIcon name="link-2" size={14} />
+            </span>
+            <span className="fact-label">一份内容</span>
+            <p>主页、短链、二维码指向同一份数据，改一次三处一起变。</p>
           </div>
           <div className="fact">
+            <span className="fact-icon">
+              <UiIcon name="chart-bar" size={14} />
+            </span>
             <span className="fact-label">数据归你</span>
-            <p>每条链接的点击、每天的浏览、来源和设备都记在你自己页面上，随时能导成 JSON。</p>
+            <p>每条链接的点击、每天的浏览、来源和设备都记在自己页面上，能导成 JSON 或 CSV。</p>
           </div>
           <div className="fact">
+            <span className="fact-icon">
+              <UiIcon name="globe" size={14} />
+            </span>
             <span className="fact-label">可以搬走</span>
-            <p>代码在 GitHub。想用自己域名，接 Vercel 部署，几步就完。</p>
+            <p>代码在 GitHub，接自己的域名部署到 Vercel，不绑在这个站上。</p>
           </div>
         </section>
       </main>
