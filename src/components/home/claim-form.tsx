@@ -59,14 +59,14 @@ export default function ClaimForm({ host, disabled = false }: { host: string; di
             autoComplete="new-password"
           />
         </label>
+
+        <button className="claim-action" type="submit" disabled={busy || disabled}>
+          <UiIcon name="circle-plus" size={14} color="#fff" />
+          {busy ? "正在创建…" : "创建页面"}
+        </button>
       </div>
 
       {error ? <div className="login-error">{error}</div> : null}
-
-      <button className="btn btn-primary claim-submit" type="submit" disabled={busy || disabled}>
-        <UiIcon name="circle-plus" size={15} color="#fff" />
-        {busy ? "正在创建…" : "创建页面"}
-      </button>
 
       {disabled ? (
         <p className="hint" style={{ margin: 0 }}>

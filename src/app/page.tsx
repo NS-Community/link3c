@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ClaimForm from "@/components/home/claim-form";
 import Directory, { type DirectoryItem } from "@/components/home/directory";
+import PagePreview from "@/components/home/page-preview";
 import UiIcon from "@/components/ui-icon";
 import { storageMode } from "@/lib/db";
 import { requestOrigin } from "@/lib/origin";
@@ -12,6 +13,7 @@ export default async function HomePage() {
   const users = await listUsers();
   const host = (await requestOrigin()).replace(/^https?:\/\//, "");
   const demo = storageMode === "memory";
+  const sample = users.find((user) => user.slug === "jiangye") ?? users[0];
 
   const items: DirectoryItem[] = users.map((user) => ({
     slug: user.slug,
@@ -42,15 +44,19 @@ export default async function HomePage() {
       </header>
 
       <main className="home-main">
-        <section className="claim">
-          <h1 className="claim-title">创建一个链接页</h1>
-          <p className="claim-sub">
-            填一个地址和密码，就有自己的链接页。
-            <br />
-            链接、短链、二维码和统计，后台随时改。
-          </p>
-          <ClaimForm host={host} disabled={demo} />
-        </section>
+        <div className="home-hero">
+          <section className="claim">
+            <h1 className="claim-title">创建一个链接页</h1>
+            <p className="claim-sub">
+              填一个地址和密码，就有自己的链接页。
+              <br />
+              链接、短链、二维码和统计，后台随时改。
+            </p>
+            <ClaimForm host={host} disabled={demo} />
+          </section>
+
+          {sample ? <PagePreview user={sample} /> : null}
+        </div>
 
         <Directory items={items} />
 
