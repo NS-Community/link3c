@@ -1,12 +1,8 @@
-import LinksManager from "@/components/dashboard/links-manager";
-import { requireUser } from "@/lib/auth";
-import { getUserById } from "@/lib/pages";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardLinks() {
-  const userId = await requireUser();
-  const user = await getUserById(userId);
-  if (!user) return null;
-  return <LinksManager links={user.links} />;
+/** 旧的「链接」入口合并进「内容」。 */
+export default function DashboardLinks() {
+  redirect("/dashboard/content");
 }

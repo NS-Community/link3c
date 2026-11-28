@@ -30,13 +30,13 @@ try {
   await page.setViewport({ width: 375, height: 812, deviceScaleFactor: 2 });
 
   // 产品首页
-  await page.goto(BASE, { waitUntil: "networkidle0", timeout: 60000 });
+  await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 60000 });
   await wait(500);
   await shot(page, "home-375");
   await shot(page, "home-375-full", true);
 
   // 个人主页
-  await page.goto(`${BASE}/jiangye`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/jiangye`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await wait(600);
   await shot(page, "profile-375");
   await shot(page, "profile-375-full", true);
@@ -48,27 +48,27 @@ try {
   await page.keyboard.press("Escape");
 
   // 注册页
-  await page.goto(`${BASE}/register`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/register`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await wait(400);
   await shot(page, "register-375");
 
   // 登录页
-  await page.goto(`${BASE}/login`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await wait(400);
   await shot(page, "login-375");
 
   // 404
-  await page.goto(`${BASE}/nobody-here`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/nobody-here`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await wait(300);
   await shot(page, "notfound-375");
 
   // 桌面：首页 + 个人页 + 灰度
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-  await page.goto(BASE, { waitUntil: "networkidle0" });
+  await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 60000 });
   await wait(400);
   await shot(page, "home-1440");
 
-  await page.goto(`${BASE}/jiangye`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/jiangye`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await wait(600);
   await shot(page, "profile-1440");
   await page.evaluate(() => {
@@ -81,7 +81,7 @@ try {
   });
 
   // 登录进后台
-  await page.goto(`${BASE}/login`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.type("input[autocomplete='username']", "jiangye");
   await page.type("input[type='password']", "link3c");
   await Promise.all([
@@ -92,23 +92,26 @@ try {
   await page.setViewport({ width: 1440, height: 1080, deviceScaleFactor: 1 });
   for (const [route, name] of [
     ["/dashboard", "dashboard-overview"],
-    ["/dashboard/links", "dashboard-links"],
+    ["/dashboard/content", "dashboard-content"],
+    ["/dashboard/inbox", "dashboard-inbox"],
+    ["/dashboard/analytics", "dashboard-analytics"],
     ["/dashboard/socials", "dashboard-socials"],
     ["/dashboard/shorts", "dashboard-shorts"],
     ["/dashboard/appearance", "dashboard-appearance"],
     ["/dashboard/profile", "dashboard-profile"],
     ["/dashboard/settings", "dashboard-settings"],
   ]) {
-    await page.goto(BASE + route, { waitUntil: "networkidle0" });
+    await page.goto(BASE + route, { waitUntil: "domcontentloaded", timeout: 60000 });
     await wait(400);
     await shot(page, name, true);
   }
 
   // 后台移动端
   await page.setViewport({ width: 375, height: 812, deviceScaleFactor: 2 });
-  await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/dashboard`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await wait(400);
   await shot(page, "dashboard-375", true);
 } finally {
   await browser.close();
 }
+

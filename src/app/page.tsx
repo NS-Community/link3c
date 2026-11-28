@@ -13,14 +13,16 @@ export default async function HomePage() {
   const users = await listUsers();
   const host = (await requestOrigin()).replace(/^https?:\/\//, "");
   const demo = storageMode === "memory";
-  const sample = users.find((user) => user.slug === "jiangye") ?? users[0];
+  const listed = users.filter((user) => user.settings.searchable);
+  const sample = listed.find((user) => user.slug === "jiangye") ?? listed[0];
 
-  const items: DirectoryItem[] = users.map((user) => ({
+  const items: DirectoryItem[] = listed.map((user) => ({
     slug: user.slug,
     name: user.profile.name || user.slug,
     role: user.profile.role,
     avatar: user.profile.avatar,
-    links: user.links.filter((link) => link.enabled).length,
+    links: user.blocks.filter((block) => block.enabled && block.type === "link").length,
+    modules: user.blocks.filter((block) => block.enabled).length,
   }));
 
   return (
@@ -50,7 +52,7 @@ export default async function HomePage() {
             <p className="claim-sub">
               填一个地址和密码，就有自己的链接页。
               <br />
-              链接、短链、二维码和统计，后台随时改。
+              链接、图片、视频、表单、二维码，后台随时改。
             </p>
             <ClaimForm host={host} disabled={demo} />
           </section>
@@ -63,17 +65,24 @@ export default async function HomePage() {
         <section className="facts" aria-label="这个页面能做什么">
           <div className="fact">
             <span className="fact-icon">
-              <UiIcon name="link-2" size={14} />
+              <UiIcon name="layout-grid" size={14} />
             </span>
-            <span className="fact-label">一份内容</span>
-            <p>主页、短链、二维码指向同一份数据，改一次三处一起变。</p>
+            <span className="fact-label">模块拼装</span>
+            <p>除了链接，还能放文本、图片、视频、音乐、表单、二维码和地址，顺序随意调。</p>
           </div>
           <div className="fact">
             <span className="fact-icon">
               <UiIcon name="chart-bar" size={14} />
             </span>
             <span className="fact-label">数据归你</span>
-            <p>每条链接的点击、每天的浏览、来源和设备都记在自己页面上，能导成 JSON 或 CSV。</p>
+            <p>每个模块的点击、每天的浏览、来源和设备都记在自己页面上，能导成 JSON 或 CSV。</p>
+          </div>
+          <div className="fact">
+            <span className="fact-icon">
+              <UiIcon name="inbox" size={14} />
+            </span>
+            <span className="fact-label">留言进后台</span>
+            <p>主页的表单直接收进收件箱，可以导出 CSV；也能给整页加访问密码。</p>
           </div>
           <div className="fact">
             <span className="fact-icon">

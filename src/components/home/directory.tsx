@@ -10,6 +10,7 @@ export type DirectoryItem = {
   role: string;
   avatar: string;
   links: number;
+  modules?: number;
 };
 
 export default function Directory({ items }: { items: DirectoryItem[] }) {
@@ -38,7 +39,7 @@ export default function Directory({ items }: { items: DirectoryItem[] }) {
           />
         </label>
       </div>
-      <p className="directory-sub">新的排在前面。点进去看别人怎么放链接。</p>
+      <p className="directory-sub">新的排在前面。点进去看别人怎么放模块。</p>
 
       {filtered.length === 0 ? (
         <p className="directory-empty">没有匹配的页面。换个词，或者自己占一个地址。</p>
@@ -59,7 +60,7 @@ export default function Directory({ items }: { items: DirectoryItem[] }) {
                 <span className="directory-meta">
                   @{item.slug}
                   {item.role ? <> · {item.role}</> : null}
-                  {item.links ? <> · {item.links} 条链接</> : null}
+                  {item.modules ? <> · {item.modules} 个模块</> : item.links ? <> · {item.links} 条链接</> : null}
                 </span>
               </span>
               <span className="directory-go">

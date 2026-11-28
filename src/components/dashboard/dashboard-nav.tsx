@@ -6,7 +6,9 @@ import UiIcon from "@/components/ui-icon";
 
 const NAV = [
   { href: "/dashboard", label: "概览", icon: "layout-dashboard" },
-  { href: "/dashboard/links", label: "链接", icon: "link-2" },
+  { href: "/dashboard/content", label: "内容", icon: "layout-grid" },
+  { href: "/dashboard/inbox", label: "留言", icon: "inbox" },
+  { href: "/dashboard/analytics", label: "统计", icon: "chart-bar" },
   { href: "/dashboard/socials", label: "社交图标", icon: "users" },
   { href: "/dashboard/shorts", label: "短链", icon: "arrow-up-right" },
   { href: "/dashboard/appearance", label: "外观", icon: "palette" },

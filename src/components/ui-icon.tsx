@@ -26,18 +26,24 @@ import Download from "kubai-icons-react/line/icons/download";
 import ExternalLink from "kubai-icons-react/line/icons/external-link";
 import Eye from "kubai-icons-react/line/icons/eye";
 import EyeOff from "kubai-icons-react/line/icons/eye-off";
+import FileText from "kubai-icons-react/line/icons/file-text";
 import Globe from "kubai-icons-react/line/icons/globe";
 import Grip from "kubai-icons-react/line/icons/grip";
 import ImageIcon from "kubai-icons-react/line/icons/image";
 import Inbox from "kubai-icons-react/line/icons/inbox";
 import LayoutDashboard from "kubai-icons-react/line/icons/layout-dashboard";
+import LayoutGrid from "kubai-icons-react/line/icons/layout-grid";
 import Link2 from "kubai-icons-react/line/icons/link-2";
 import LogOut from "kubai-icons-react/line/icons/log-out";
 import Mail from "kubai-icons-react/line/icons/mail";
+import MapPin from "kubai-icons-react/line/icons/map-pin";
+import MessageSquare from "kubai-icons-react/line/icons/message-square";
 import Monitor from "kubai-icons-react/line/icons/monitor";
 import MousePointerClick from "kubai-icons-react/line/icons/mouse-pointer-click";
+import Music from "kubai-icons-react/line/icons/music";
 import Palette from "kubai-icons-react/line/icons/palette";
 import Pencil from "kubai-icons-react/line/icons/pencil";
+import Play from "kubai-icons-react/line/icons/play";
 import Plus from "kubai-icons-react/line/icons/plus";
 import QrCode from "kubai-icons-react/line/icons/qr-code";
 import Search from "kubai-icons-react/line/icons/search";
@@ -50,6 +56,8 @@ import Tablet from "kubai-icons-react/line/icons/tablet";
 import Trash from "kubai-icons-react/line/icons/trash";
 import Undo2 from "kubai-icons-react/line/icons/undo-2";
 import Users from "kubai-icons-react/line/icons/users";
+import Video from "kubai-icons-react/line/icons/video";
+import Volume2 from "kubai-icons-react/line/icons/volume-2";
 import X from "kubai-icons-react/line/icons/x";
 
 const ICONS: Record<string, ComponentType<{ size?: number | string; color?: string; title?: string }>> = {
@@ -72,18 +80,24 @@ const ICONS: Record<string, ComponentType<{ size?: number | string; color?: stri
   "external-link": ExternalLink,
   eye: Eye,
   "eye-off": EyeOff,
+  "file-text": FileText,
   globe: Globe,
   grip: Grip,
   image: ImageIcon,
   inbox: Inbox,
   "layout-dashboard": LayoutDashboard,
+  "layout-grid": LayoutGrid,
   "link-2": Link2,
   "log-out": LogOut,
   mail: Mail,
+  "map-pin": MapPin,
+  "message-square": MessageSquare,
   monitor: Monitor,
   "mouse-pointer-click": MousePointerClick,
+  music: Music,
   palette: Palette,
   pencil: Pencil,
+  play: Play,
   plus: Plus,
   "qr-code": QrCode,
   search: Search,
@@ -96,6 +110,8 @@ const ICONS: Record<string, ComponentType<{ size?: number | string; color?: stri
   trash: Trash,
   "undo-2": Undo2,
   users: Users,
+  video: Video,
+  "volume-2": Volume2,
   x: X,
 };
 

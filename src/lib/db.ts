@@ -1,5 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { defaultSettings, normalizeBlock } from "./blocks";
 import { makeSeed, seedPasswordHash } from "./seed";
 import type { Database, Profile, User } from "./types";
 
@@ -74,6 +75,8 @@ const DEFAULT_PROFILE: Profile = {
 };
 
 function normalizeUser(user: User): User {
+  const legacy = (user as unknown as { links?: unknown }).links;
+  const blocksSource = Array.isArray(user.blocks) && user.blocks.length > 0 ? user.blocks : Array.isArray(legacy) ? legacy : [];
   return {
     ...user,
     passwordHash: user.passwordHash || seedPasswordHash("link3c"),
@@ -83,9 +86,18 @@ function normalizeUser(user: User): User {
       name: user.profile?.name || user.slug,
       theme: { ...DEFAULT_PROFILE.theme, ...user.profile?.theme },
     },
-    links: (user.links || []).slice().sort((a, b) => a.order - b.order),
+    blocks: blocksSource
+      .slice(0, 200)
+      .map((item, index) => normalizeBlock(item as Parameters<typeof normalizeBlock>[0], index))
+      .sort((a, b) => a.order - b.order),
     socials: (user.socials || []).slice().sort((a, b) => a.order - b.order),
     shorts: (user.shorts || []).slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
+    submissions: (user.submissions || []).slice(0, 500),
+    settings: {
+      ...defaultSettings(),
+      ...user.settings,
+      popup: { ...defaultSettings().popup, ...user.settings?.popup },
+    },
     stats: {
       days: user.stats?.days || {},
       referrers: user.stats?.referrers || {},
@@ -97,7 +109,7 @@ function normalizeUser(user: User): User {
 function normalize(db: Database): Database {
   // 旧版本是单主页结构，没有 users 字段，直接换成新的示例数据。
   if (!Array.isArray(db.users) || db.users.length === 0) return makeSeed();
-  return { version: 2, users: db.users.map(normalizeUser), updatedAt: db.updatedAt };
+  return { version: 3, users: db.users.map(normalizeUser), updatedAt: db.updatedAt };
 }
 
 async function load(): Promise<Database> {

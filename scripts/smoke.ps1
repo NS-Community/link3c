@@ -67,6 +67,25 @@ Check "调整顺序" ($r.StatusCode -eq 200)
 $r = User "link.delete" @{ id = $id }
 Check "删除链接" ($r.StatusCode -eq 200)
 
+# 5b. 模块（文本 / 图片 / 表单）
+$r = User "block.create" @{ type = "text"; text = "冒烟测试的一段正文"; }
+$textId = ($r.Content | ConvertFrom-Json).id
+Check "新建文本模块" ($r.StatusCode -eq 200 -and $textId) "id=$textId"
+$r = User "block.create" @{ type = "image"; images = @(); layout = "single" }
+Check "图片模块缺图被拒绝" ($r.StatusCode -eq 400) $r.Content
+$r = User "block.create" @{ type = "group"; title = "冒烟分组" }
+Check "新建分组" ($r.StatusCode -eq 200)
+$r = User "block.update" @{ id = $textId; type = "text"; text = "改过的正文" }
+Check "修改文本模块" ($r.StatusCode -eq 200) $r.Content
+$r = User "block.toggle" @{ id = $textId }
+Check "停用模块" ($r.StatusCode -eq 200)
+$r = User "block.toggle" @{ id = $textId }
+Check "重新启用模块" ($r.StatusCode -eq 200)
+$r = User "block.move" @{ id = $textId; direction = 1 }
+Check "模块调序" ($r.StatusCode -eq 200)
+$r = User "block.create" @{ type = "unknown" }
+Check "未知模块类型被拒绝" ($r.StatusCode -eq 400) $r.Content
+
 # 6. 地址校验：非法与占用
 $r = User "profile.update" @{ slug = "bad slug!" }
 Check "非法地址被拒绝" ($r.StatusCode -eq 400) $r.Content
@@ -103,7 +122,39 @@ $r = Invoke-WebRequest -Uri "$Base/api/track" -Method POST -ContentType "applica
   -Body (@{ type = "view"; slug = $slug; referrer = "https://www.bilibili.com/video/x"; width = 390 } | ConvertTo-Json)
 Check "浏览上报" ($r.StatusCode -eq 200)
 
-# 10. 二维码
+# 9b. 表单模块 + 收件箱
+$r = User "block.create" @{ type = "form"; title = "冒烟表单"; text = "随便说点"; hint = "收到" }
+$formId = ($r.Content | ConvertFrom-Json).id
+Check "新建表单模块" ($r.StatusCode -eq 200 -and $formId) "id=$formId"
+$r = Invoke-WebRequest -Uri "$Base/api/form" -Method POST -ContentType "application/json" -SkipHttpErrorCheck -UseBasicParsing `
+  -Body (@{ slug = $slug; blockId = $formId; name = "路人"; contact = "guest@example.com"; message = "这是一条冒烟留言" } | ConvertTo-Json)
+Check "匿名提交表单" ($r.StatusCode -eq 200) $r.Content
+$r = Invoke-WebRequest -Uri "$Base/api/form" -Method POST -ContentType "application/json" -SkipHttpErrorCheck -UseBasicParsing `
+  -Body (@{ slug = $slug; blockId = $formId; name = "路人"; message = "" } | ConvertTo-Json)
+Check "空留言被拒绝" ($r.StatusCode -eq 400) $r.Content
+$r = Invoke-WebRequest -Uri "$Base/api/export?format=forms" -WebSession $session -SkipHttpErrorCheck -UseBasicParsing
+Check "留言导出 CSV" ($r.StatusCode -eq 200 -and $r.Content -like "*冒烟留言*")
+$r = Invoke-WebRequest -Uri "$Base/dashboard/inbox" -WebSession $session -SkipHttpErrorCheck -UseBasicParsing
+Check "后台收件箱可访问" ($r.StatusCode -eq 200 -and $r.Content -like "*冒烟留言*")
+
+# 9c. 页面设置：搜索开关、访问密码
+$r = User "settings.update" @{ searchable = $false; showBranding = $false; password = "123456"; passwordHint = "问我要"; seoKeywords = "冒烟, 测试"; popup = @{ enabled = $false } }
+Check "保存页面设置" ($r.StatusCode -eq 200) $r.Content
+$r = Invoke-WebRequest -Uri "$Base/" -SkipHttpErrorCheck -UseBasicParsing
+Check "关闭搜索后不在首页展示" (-not ($r.Content -like "*@$slug*"))
+$gateSession = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$r = Invoke-WebRequest -Uri "$Base/$slug" -WebSession $gateSession -SkipHttpErrorCheck -UseBasicParsing
+Check "设置密码后出现密码门" ($r.Content -like "*访问密码*")
+$r = Invoke-WebRequest -Uri "$Base/api/unlock" -Method POST -ContentType "application/json" -WebSession $gateSession -SkipHttpErrorCheck -UseBasicParsing `
+  -Body (@{ slug = $slug; password = "wrong" } | ConvertTo-Json)
+Check "错误密码被拒绝" ($r.StatusCode -eq 403) $r.Content
+$r = Invoke-WebRequest -Uri "$Base/api/unlock" -Method POST -ContentType "application/json" -WebSession $gateSession -SkipHttpErrorCheck -UseBasicParsing `
+  -Body (@{ slug = $slug; password = "123456" } | ConvertTo-Json)
+Check "正确密码通过" ($r.StatusCode -eq 200) $r.Content
+$r = Invoke-WebRequest -Uri "$Base/$slug" -WebSession $gateSession -SkipHttpErrorCheck -UseBasicParsing
+Check "密码后能看到正文" ($r.StatusCode -eq 200 -and $r.Content -like "*冒烟测试*")
+$r = User "settings.update" @{ searchable = $true; showBranding = $true; password = ""; seoKeywords = "" }
+Check "关闭访问密码" ($r.StatusCode -eq 200) $r.Content
 $r = Invoke-WebRequest -Uri "$Base/api/qr?text=$([uri]::EscapeDataString("$Base/$slug"))" -SkipHttpErrorCheck -UseBasicParsing
 Check "二维码 SVG" ($r.StatusCode -eq 200 -and $r.Headers["Content-Type"] -like "image/svg*")
 

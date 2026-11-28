@@ -2,25 +2,30 @@
 
 import { useState } from "react";
 import SwipeToast from "@/components/reactbits/swipe-toast";
+import SquishSwitch from "@/components/reactbits/squish-switch";
 import UiIcon from "@/components/ui-icon";
 import CopyButton from "@/components/dashboard/copy-button";
 import { useDashboard } from "@/components/dashboard/use-dashboard";
+import type { PageSettings } from "@/lib/types";
 
 export default function SettingsPanel({
   origin,
   slug,
   modeLabel,
   modeNote,
+  settings,
 }: {
   origin: string;
   slug: string;
   modeLabel: string;
   modeNote: string;
+  settings: PageSettings;
 }) {
   const { run, busy, toast, setToast } = useDashboard();
   const [qrLoaded, setQrLoaded] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [page, setPage] = useState<PageSettings>(settings);
   const homeUrl = `${origin}/${slug}`;
 
   const reset = async () => {
@@ -42,6 +47,14 @@ export default function SettingsPanel({
       setPassword("");
       setConfirm("");
     }
+  };
+
+  const savePage = async () => {
+    await run("settings.update", { ...page }, "页面设置已保存");
+  };
+
+  const patchPopup = (next: Partial<PageSettings["popup"]>) => {
+    setPage({ ...page, popup: { ...page.popup, ...next } });
   };
 
   return (
@@ -96,6 +109,145 @@ export default function SettingsPanel({
               </div>
               {qrLoaded ? null : <span className="hint">二维码首次生成需要几百毫秒。</span>}
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel">
+        <header className="panel-head">
+          <span className="panel-title">
+            <UiIcon name="sliders" size={15} />
+            页面设置
+          </span>
+          <span className="panel-note">改完点保存才生效</span>
+        </header>
+        <div className="panel-body">
+          <div className="form-grid form-grid--2">
+            <div className="field">
+              <span className="field-label">出现在首页目录</span>
+              <div style={{ height: 36, display: "flex", alignItems: "center" }}>
+                <SquishSwitch
+                  checked={page.searchable}
+                  onChange={(next) => setPage({ ...page, searchable: next })}
+                  label={page.searchable ? "可以被搜索到" : "只留给自己"}
+                />
+              </div>
+            </div>
+            <div className="field">
+              <span className="field-label">底部品牌</span>
+              <div style={{ height: 36, display: "flex", alignItems: "center" }}>
+                <SquishSwitch
+                  checked={page.showBranding}
+                  onChange={(next) => setPage({ ...page, showBranding: next })}
+                  label={page.showBranding ? "显示 link3c" : "不显示"}
+                />
+              </div>
+            </div>
+          </div>
+
+          <label className="field">
+            <span className="field-label">SEO 关键词（逗号分隔，可留空）</span>
+            <input
+              className="input"
+              value={page.seoKeywords}
+              onChange={(event) => setPage({ ...page, seoKeywords: event.target.value })}
+              placeholder="剪辑, 作品集, 邢台"
+              maxLength={120}
+            />
+          </label>
+
+          <label className="field">
+            <span className="field-label">背景音乐（mp3 / m4a 地址，留空关闭）</span>
+            <input
+              className="input"
+              value={page.music}
+              onChange={(event) => setPage({ ...page, music: event.target.value })}
+              placeholder="例：https://example.com/ambient.mp3"
+            />
+          </label>
+
+          <div className="form-grid form-grid--2">
+            <label className="field">
+              <span className="field-label">访问密码（4—12 位，留空即公开）</span>
+              <input
+                className="input"
+                value={page.password}
+                onChange={(event) => setPage({ ...page, password: event.target.value })}
+                placeholder="留空即公开"
+                maxLength={12}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">密码提示</span>
+              <input
+                className="input"
+                value={page.passwordHint}
+                onChange={(event) => setPage({ ...page, passwordHint: event.target.value })}
+                placeholder="问公众号要"
+                maxLength={60}
+              />
+            </label>
+          </div>
+
+          <div style={{ borderTop: "1px solid var(--border)", paddingTop: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div className="field">
+              <span className="field-label">打开页面弹一次</span>
+              <div style={{ height: 32, display: "flex", alignItems: "center" }}>
+                <SquishSwitch
+                  checked={page.popup.enabled}
+                  onChange={(next) => patchPopup({ enabled: next })}
+                  label={page.popup.enabled ? "会弹一次，同一会话不重复" : "关闭"}
+                />
+              </div>
+            </div>
+            <div className="form-grid form-grid--2">
+              <label className="field">
+                <span className="field-label">弹窗标题</span>
+                <input
+                  className="input"
+                  value={page.popup.title}
+                  onChange={(event) => patchPopup({ title: event.target.value })}
+                  placeholder="例：进群看更新"
+                  maxLength={40}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">弹窗图片（二维码 / 海报，可留空）</span>
+                <input
+                  className="input"
+                  value={page.popup.image}
+                  onChange={(event) => patchPopup({ image: event.target.value })}
+                  placeholder="例：/qr.png"
+                />
+              </label>
+            </div>
+            <label className="field">
+              <span className="field-label">弹窗文字</span>
+              <textarea
+                className="textarea"
+                rows={2}
+                value={page.popup.text}
+                onChange={(event) => patchPopup({ text: event.target.value })}
+                placeholder="写一句公告，例：每周三更新"
+                maxLength={200}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">弹窗按钮链接（可留空）</span>
+              <input
+                className="input"
+                value={page.popup.url}
+                onChange={(event) => patchPopup({ url: event.target.value })}
+                placeholder="https://example.com/group"
+              />
+            </label>
+          </div>
+
+          <div className="form-actions">
+            <span className="hint">密码只在公开页生效，后台照常用账号密码登录。</span>
+            <button type="button" className="btn btn-primary" onClick={savePage} disabled={busy}>
+              {busy ? "保存中…" : "保存页面设置"}
+            </button>
           </div>
         </div>
       </section>

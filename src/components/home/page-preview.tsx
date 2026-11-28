@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { PlatformGlyph } from "@/components/platform-glyph";
 import UiIcon from "@/components/ui-icon";
-import type { User } from "@/lib/types";
+import { BLOCK_LABEL } from "@/lib/blocks";
+import type { Block, User } from "@/lib/types";
 
 /** 首页右侧的真实页面缩样：用示例账号的数据渲染，不做插画。 */
 export default function PagePreview({ user }: { user: User }) {
-  const links = user.links.filter((link) => link.enabled).slice(0, 3);
+  const visible = user.blocks.filter((block) => block.enabled);
+  const linkRows = visible.filter((block) => block.type === "link").slice(0, 3);
+  const rows: Block[] = linkRows.length ? linkRows : visible.slice(0, 3);
   const socials = user.socials.filter((social) => social.enabled).slice(0, 5);
   const name = user.profile.name || user.slug;
 
@@ -43,13 +46,17 @@ export default function PagePreview({ user }: { user: User }) {
         ) : null}
 
         <div className="preview-links">
-          {links.map((link) => (
-            <div className="preview-link" key={link.id}>
-              <PlatformGlyph platform={link.platform} size={12} />
-              <span>{link.title}</span>
+          {rows.map((block) => (
+            <div className="preview-link" key={block.id}>
+              {block.type === "link" ? (
+                <PlatformGlyph platform={block.platform} size={12} />
+              ) : (
+                <UiIcon name="layout-grid" size={11} />
+              )}
+              <span>{block.title || block.text || BLOCK_LABEL[block.type]}</span>
             </div>
           ))}
-          {links.length === 0 ? <div className="preview-link preview-link--empty">还没有链接</div> : null}
+          {rows.length === 0 ? <div className="preview-link preview-link--empty">还没有内容</div> : null}
         </div>
 
         <div className="preview-foot">{user.profile.footer || "link3c · 自助链接页"}</div>

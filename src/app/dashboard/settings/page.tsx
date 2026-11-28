@@ -29,6 +29,7 @@ export default async function DashboardSettings() {
       slug={user.slug}
       modeLabel={MODE_LABEL[storageMode] ?? storageMode}
       modeNote={MODE_NOTE[storageMode] ?? ""}
+      settings={user.settings}
     />
   );
 }

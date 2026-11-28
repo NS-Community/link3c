@@ -71,3 +71,23 @@ export async function destroySession(): Promise<void> {
   const store = await cookies();
   store.delete(SESSION_COOKIE);
 }
+
+/** 访问密码通过后写入的通行证 cookie，按页面 + 密码签名，改密码即失效。 */
+export function gateCookieName(slug: string): string {
+  return `l3c_gate_${slug.replace(/[^a-z0-9-]/g, "")}`;
+}
+
+function gateSign(slug: string, password: string): string {
+  return crypto.createHmac("sha256", SECRET).update(`${slug}:${password}`).digest("hex").slice(0, 32);
+}
+
+export function gateValue(slug: string, password: string): string {
+  return gateSign(slug, password);
+}
+
+export function checkGate(value: string | undefined, slug: string, password: string): boolean {
+  if (!value) return false;
+  const expected = gateSign(slug, password);
+  if (value.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(value), Buffer.from(expected));
+}

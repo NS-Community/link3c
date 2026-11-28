@@ -9,11 +9,11 @@ export async function GET(request: Request, ctx: { params: Promise<{ slug: strin
   const target = await mutate((db) => {
     const user = db.users.find((item) => item.slug === slug.toLowerCase());
     if (!user) return null;
-    const link = user.links.find((item) => item.id === id);
-    if (!link || !link.enabled) return null;
-    link.clicks += 1;
+    const block = user.blocks.find((item) => item.id === id && item.type === "link");
+    if (!block || !block.enabled) return null;
+    block.clicks += 1;
     recordClick(user);
-    return link.url;
+    return block.url;
   });
 
   if (!target) return NextResponse.redirect(new URL("/", request.url), 302);

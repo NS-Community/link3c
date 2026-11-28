@@ -1,5 +1,27 @@
 import { getSessionUserId } from "@/lib/auth";
+import { BLOCK_LABEL } from "@/lib/blocks";
 import { getUserById } from "@/lib/pages";
+import type { Submission } from "@/lib/types";
+
+function csvResponse(rows: string[][], filename: string): Response {
+  const csv = rows
+    .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+    .join("\r\n");
+  return new Response(`\uFEFF${csv}`, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${filename}"`,
+    },
+  });
+}
+
+function formRows(user: { slug: string; submissions: Submission[] }): string[][] {
+  const rows = [["时间", "表单", "称呼", "联系方式", "留言"]];
+  user.submissions.forEach((item) => {
+    rows.push([item.createdAt, item.blockTitle, item.name, item.contact, item.message]);
+  });
+  return rows;
+}
 
 /** 数据导出：只导出当前登录账号自己的那一页。 */
 export async function GET(request: Request) {
@@ -10,33 +32,38 @@ export async function GET(request: Request) {
 
   const format = new URL(request.url).searchParams.get("format") || "json";
 
+  if (format === "forms") {
+    return csvResponse(formRows(user), `link3c-${user.slug}-forms.csv`);
+  }
+
   if (format === "csv") {
-    const rows = [["type", "title", "url", "clicks", "enabled"]];
-    user.links.forEach((link) => {
-      rows.push(["link", link.title, link.url, String(link.clicks), String(link.enabled)]);
+    const rows = [["type", "title", "content", "url", "clicks", "enabled"]];
+    user.blocks.forEach((block) => {
+      rows.push([
+        BLOCK_LABEL[block.type] ?? block.type,
+        block.title,
+        block.text,
+        block.url,
+        String(block.clicks),
+        String(block.enabled),
+      ]);
     });
     user.shorts.forEach((short) => {
-      rows.push(["short", `/${short.code}`, short.target, String(short.clicks), String(short.enabled)]);
+      rows.push(["短链", `/${short.code}`, short.note, short.target, String(short.clicks), String(short.enabled)]);
     });
-    const csv = rows
-      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\r\n");
-    return new Response(`\uFEFF${csv}`, {
-      headers: {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="link3c-${user.slug}-links.csv"`,
-      },
-    });
+    return csvResponse(rows, `link3c-${user.slug}-content.csv`);
   }
 
   const payload = {
-    version: "2",
+    version: "3",
     slug: user.slug,
     createdAt: user.createdAt,
     profile: user.profile,
-    links: user.links,
+    blocks: user.blocks,
     socials: user.socials,
     shorts: user.shorts,
+    submissions: user.submissions,
+    settings: user.settings,
     stats: user.stats,
   };
 

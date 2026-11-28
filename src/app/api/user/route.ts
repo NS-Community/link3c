@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId, hashPassword } from "@/lib/auth";
+import { defaultSettings, emptyBlock, isBlockType } from "@/lib/blocks";
 import { mutate } from "@/lib/db";
 import { normalizeUrl, randomId } from "@/lib/format";
 import { isPlatform } from "@/lib/platforms";
 import { renameUserSlug } from "@/lib/pages";
-import type { AccentKey, LinkItem, SocialItem, ToneKey, User } from "@/lib/types";
+import type { AccentKey, Block, BlockType, LinkItem, SocialItem, ToneKey, User } from "@/lib/types";
 
 const ACCENTS: AccentKey[] = ["moss", "ink", "ochre", "graphite", "brick"];
 const TONES: ToneKey[] = ["paper", "warm", "cool", "dark"];
+const LAYOUTS: Block["layout"][] = ["single", "wide", "carousel", "grid"];
 
 function str(value: unknown, max = 240): string {
   return typeof value === "string" ? value.slice(0, max).trim() : "";
@@ -15,6 +17,14 @@ function str(value: unknown, max = 240): string {
 
 function bool(value: unknown): boolean {
   return value === true || value === "true";
+}
+
+function images(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => str(item, 400))
+    .filter((item) => item.startsWith("/") || /^https?:\/\//i.test(item))
+    .slice(0, 9);
 }
 
 function normalizeOrders<T extends { order: number }>(list: T[]): void {
@@ -37,6 +47,39 @@ function moveItem<T extends { order: number; id: string }>(list: T[], id: string
   a.order = b.order;
   b.order = tmp;
   normalizeOrders(list);
+}
+
+/** 把前端传进来的字段合并到模块上，按类型校验必填项。 */
+function applyBlock(block: Block, p: Record<string, unknown>): string | null {
+  block.title = str(p.title, 80);
+  block.text = str(p.text, 400);
+  block.hint = str(p.hint, 120);
+  const platform = str(p.platform, 20);
+  if (platform && isPlatform(platform)) block.platform = platform;
+  block.featured = bool(p.featured);
+  block.images = images(p.images);
+  const layout = str(p.layout, 20) as Block["layout"];
+  block.layout = LAYOUTS.includes(layout) ? layout : "single";
+
+  const rawUrl = str(p.url, 400);
+  if (block.type === "link" || block.type === "video" || block.type === "file") {
+    const url = normalizeUrl(rawUrl);
+    if (!url) return "请填写有效地址（http/https 开头）";
+    block.url = url;
+  } else if (block.type === "music" || block.type === "map" || block.type === "qr") {
+    block.url = rawUrl ? normalizeUrl(rawUrl) ?? rawUrl : "";
+  } else {
+    block.url = rawUrl;
+  }
+
+  if (block.type === "link" && !block.title) return "链接标题不能为空";
+  if (block.type === "group" && !block.title) return "分组标题不能为空";
+  if (block.type === "form" && !block.title) return "表单标题不能为空";
+  if (block.type === "text" && !block.text) return "正文不能为空";
+  if (block.type === "copy" && !block.text) return "要复制的内容不能为空";
+  if (block.type === "image" && !block.images.length) return "至少填一张图片地址";
+  if (block.type === "qr" && !block.url && !block.text) return "二维码要有内容或链接";
+  return null;
 }
 
 const ok = (data: Record<string, unknown> = {}) => NextResponse.json({ ok: true, ...data });
@@ -97,74 +140,101 @@ export async function POST(request: Request) {
         return ok();
       }
 
-      case "link.create": {
-        const title = str(p.title, 80);
-        if (!title) return fail("链接标题不能为空");
-        const url = normalizeUrl(str(p.url, 400));
-        if (!url) return fail("请填写链接地址");
-        const platform = str(p.platform, 20);
-        if (!isPlatform(platform)) return fail("未知平台图标");
-        const id = randomId("lk");
+      /** 页面级开关：搜索、品牌、背景音乐、访问密码、弹窗、SEO 关键词。 */
+      case "settings.update": {
+        const password = str(p.password, 24);
+        if (password && (password.length < 4 || password.length > 12)) return fail("访问密码填 4—12 位");
+        const popupRaw = (p.popup ?? {}) as Record<string, unknown>;
+        const music = str(p.music, 400);
+        if (music && !normalizeUrl(music)) return fail("背景音乐要填 http/https 地址");
         await withUser((user) => {
-          const order = user.links.length ? Math.max(...user.links.map((item) => item.order)) + 1 : 0;
-          const item: LinkItem = {
-            id,
-            title,
-            hint: str(p.hint, 60),
-            url,
-            platform,
-            enabled: true,
-            featured: bool(p.featured),
-            order,
-            clicks: 0,
-            createdAt: new Date().toISOString(),
+          user.settings = {
+            ...user.settings,
+            searchable: p.searchable === undefined ? user.settings.searchable : bool(p.searchable),
+            showBranding: p.showBranding === undefined ? user.settings.showBranding : bool(p.showBranding),
+            music,
+            password,
+            passwordHint: str(p.passwordHint, 60),
+            seoKeywords: str(p.seoKeywords, 120),
+            popup: {
+              enabled: bool(popupRaw.enabled),
+              title: str(popupRaw.title, 40),
+              text: str(popupRaw.text, 200),
+              image: str(popupRaw.image, 400),
+              url: normalizeUrl(str(popupRaw.url, 400)) ?? "",
+            },
           };
-          user.links.push(item);
         });
+        return ok();
+      }
+
+      case "block.create":
+      case "link.create": {
+        const requested = str(p.type, 20) || "link";
+        if (!isBlockType(requested)) return fail("未知的模块类型");
+        const type: BlockType = body.op === "link.create" ? "link" : requested;
+        const id = randomId(type === "link" ? "lk" : "b");
+        const state = { error: "" };
+        await withUser((user) => {
+          const order = user.blocks.length ? Math.max(...user.blocks.map((item) => item.order)) + 1 : 0;
+          const item = emptyBlock(id, type, order);
+          state.error = applyBlock(item, p) ?? "";
+          if (!state.error) user.blocks.push(item);
+        });
+        if (state.error) return fail(state.error);
         return ok({ id });
       }
 
+      case "block.update":
       case "link.update": {
         const id = str(p.id);
-        const title = str(p.title, 80);
-        const url = normalizeUrl(str(p.url, 400));
-        const platform = str(p.platform, 20);
-        if (!isPlatform(platform)) return fail("未知平台图标");
-        if (!url) return fail("请填写链接地址");
+        const state = { error: "" };
         await withUser((user) => {
-          const link = user.links.find((item) => item.id === id);
-          if (!link) throw new Error("链接不存在");
-          link.title = title || link.title;
-          link.hint = str(p.hint, 60);
-          link.url = url;
-          link.platform = platform;
-          link.featured = bool(p.featured);
+          const item = user.blocks.find((block) => block.id === id);
+          if (!item) {
+            state.error = "模块不存在";
+            return;
+          }
+          state.error = applyBlock(item, { ...p, url: p.url ?? item.url, title: p.title ?? item.title }) ?? "";
         });
+        if (state.error) return fail(state.error);
         return ok();
       }
 
+      case "block.toggle":
       case "link.toggle": {
         const id = str(p.id);
         await withUser((user) => {
-          const link = user.links.find((item) => item.id === id);
-          if (link) link.enabled = !link.enabled;
+          const item = user.blocks.find((block) => block.id === id);
+          if (item) item.enabled = !item.enabled;
         });
         return ok();
       }
 
+      case "block.delete":
       case "link.delete": {
         const id = str(p.id);
         await withUser((user) => {
-          user.links = user.links.filter((item) => item.id !== id);
-          normalizeOrders(user.links);
+          user.blocks = user.blocks.filter((item) => item.id !== id);
+          user.submissions = user.submissions.filter((item) => item.blockId !== id);
+          normalizeOrders(user.blocks);
         });
         return ok();
       }
 
+      case "block.move":
       case "link.move": {
         const id = str(p.id);
         const direction = Number(p.direction) >= 0 ? 1 : -1;
-        await withUser((user) => moveItem(user.links, id, direction));
+        await withUser((user) => moveItem(user.blocks, id, direction));
+        return ok();
+      }
+
+      case "submission.delete": {
+        const id = str(p.id);
+        await withUser((user) => {
+          user.submissions = user.submissions.filter((item) => item.id !== id);
+        });
         return ok();
       }
 
@@ -265,9 +335,11 @@ export async function POST(request: Request) {
 
       case "page.reset": {
         await withUser((user) => {
-          user.links = [];
+          user.blocks = [];
           user.socials = [];
           user.shorts = [];
+          user.submissions = [];
+          user.settings = defaultSettings();
           user.stats = { days: {}, referrers: {}, devices: {} };
           user.profile.bio = "";
           user.profile.role = "";
@@ -293,3 +365,5 @@ export async function POST(request: Request) {
     return fail(message, 500);
   }
 }
+
+export type { LinkItem };

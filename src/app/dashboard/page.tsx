@@ -30,7 +30,7 @@ export default async function DashboardOverview() {
   const series = days14.map((key) => ({ key, ...stat(key) }));
   const max = Math.max(...series.map((item) => item.views), 1);
 
-  const links = user.links.slice().sort((a, b) => b.clicks - a.clicks);
+  const links = user.blocks.filter((block) => block.type === "link").sort((a, b) => b.clicks - a.clicks);
   const totalLinkClicks = links.reduce((sum, link) => sum + link.clicks, 0) || 1;
 
   const referrers = Object.entries(user.stats.referrers)
@@ -56,9 +56,9 @@ export default async function DashboardOverview() {
           ) : (
             <StatusMark tone="ok">数据正常写入</StatusMark>
           )}
-          <Link className="btn btn-sm" href="/dashboard/links">
+          <Link className="btn btn-sm" href="/dashboard/content">
             <UiIcon name="circle-plus" size={13} />
-            新建链接
+            新建模块
           </Link>
         </div>
       </div>
@@ -156,7 +156,7 @@ export default async function DashboardOverview() {
             <UiIcon name="link-2" size={15} />
             链接点击排行
           </span>
-          <span className="panel-note">共 {user.links.filter((link) => link.enabled).length} 条公开链接</span>
+          <span className="panel-note">共 {user.blocks.filter((block) => block.enabled).length} 个公开模块</span>
         </header>
         <div className="panel-body panel-body--tight">
           {links.length === 0 ? (
