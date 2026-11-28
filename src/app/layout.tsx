@@ -5,10 +5,10 @@ import { siteOrigin } from "@/lib/format";
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin()),
   title: {
-    default: "江野 · 视频剪辑 / 独立开发",
+    default: "link3c · 把你的入口收进一个链接",
     template: "%s",
   },
-  description: "Minecraft 长视频、剪辑作品集、素材下载与合作联系方式。",
+  description: "注册一个地址，把视频、店铺、公众号、预约表和联系方式放进同一个链接页，附点击统计与二维码。",
   applicationName: "link3c",
   formatDetection: { telephone: false, email: false },
   icons: { icon: "/favicon.svg" },

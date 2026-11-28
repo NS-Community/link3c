@@ -3,36 +3,62 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const SESSION_COOKIE = "l3c_session";
-
-const PASSWORD = process.env.ADMIN_PASSWORD || "link3c";
 const SECRET = process.env.AUTH_SECRET || "link3c-local-dev-secret";
 
-function signature(value: string): string {
-  return crypto.createHmac("sha256", SECRET).update(value).digest("hex").slice(0, 40);
+/** scrypt 存密码，格式 scrypt$salt$hash。 */
+export function hashPassword(password: string, salt?: string): string {
+  const useSalt = salt || crypto.randomBytes(12).toString("hex");
+  const hash = crypto.scryptSync(password, useSalt, 32).toString("hex");
+  return `scrypt$${useSalt}$${hash}`;
 }
 
-export function sessionValue(): string {
-  return signature(PASSWORD);
+export function verifyPasswordHash(password: string, stored: string): boolean {
+  const parts = stored.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  const [, salt, expected] = parts;
+  const actual = crypto.scryptSync(password, salt, 32).toString("hex");
+  const a = Buffer.from(actual);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-export function verifyPassword(input: string): boolean {
-  const a = Buffer.from(input.padEnd(64, "\0"));
-  const b = Buffer.from(PASSWORD.padEnd(64, "\0"));
-  return crypto.timingSafeEqual(a, b) && input.length === PASSWORD.length;
+function sign(userId: string): string {
+  return crypto.createHmac("sha256", SECRET).update(userId).digest("hex").slice(0, 40);
 }
 
-export async function isAuthed(): Promise<boolean> {
+export function sessionValue(userId: string): string {
+  return `${userId}.${sign(userId)}`;
+}
+
+export function parseSession(value: string | undefined): string | null {
+  if (!value) return null;
+  const index = value.lastIndexOf(".");
+  if (index <= 0) return null;
+  const userId = value.slice(0, index);
+  const signature = value.slice(index + 1);
+  const expected = sign(userId);
+  if (signature.length !== expected.length) return null;
+  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) ? userId : null;
+}
+
+export async function getSessionUserId(): Promise<string | null> {
   const store = await cookies();
-  return store.get(SESSION_COOKIE)?.value === sessionValue();
+  return parseSession(store.get(SESSION_COOKIE)?.value);
 }
 
-export async function requireAuth(): Promise<void> {
-  if (!(await isAuthed())) redirect("/login");
+export async function isLoggedIn(): Promise<boolean> {
+  return (await getSessionUserId()) !== null;
 }
 
-export async function createSession(): Promise<void> {
+export async function requireUser(): Promise<string> {
+  const userId = await getSessionUserId();
+  if (!userId) redirect("/login");
+  return userId;
+}
+
+export async function createSession(userId: string): Promise<void> {
   const store = await cookies();
-  store.set(SESSION_COOKIE, sessionValue(), {
+  store.set(SESSION_COOKIE, sessionValue(userId), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

@@ -6,7 +6,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 
-const BASE = process.argv[2] || "http://localhost:3100";
+const BASE = process.argv[2] || "http://localhost:3200";
 const OUT = process.argv[3] || ".shots";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 
@@ -23,58 +23,92 @@ const shot = async (page, name, fullPage = false) => {
   console.log("shot:", name);
 };
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 375, height: 812, deviceScaleFactor: 2 });
 
+  // 产品首页
   await page.goto(BASE, { waitUntil: "networkidle0", timeout: 60000 });
+  await wait(500);
   await shot(page, "home-375");
   await shot(page, "home-375-full", true);
 
+  // 个人主页
+  await page.goto(`${BASE}/jiangye`, { waitUntil: "networkidle0" });
+  await wait(600);
+  await shot(page, "profile-375");
+  await shot(page, "profile-375-full", true);
+
   // 分享浮层
   await page.click('button[aria-label="分享这个页面"]');
-  await new Promise((r) => setTimeout(r, 900));
-  await shot(page, "home-375-share");
+  await wait(900);
+  await shot(page, "profile-375-share");
   await page.keyboard.press("Escape");
 
+  // 注册页
+  await page.goto(`${BASE}/register`, { waitUntil: "networkidle0" });
+  await wait(400);
+  await shot(page, "register-375");
+
+  // 登录页
+  await page.goto(`${BASE}/login`, { waitUntil: "networkidle0" });
+  await wait(400);
+  await shot(page, "login-375");
+
+  // 404
+  await page.goto(`${BASE}/nobody-here`, { waitUntil: "networkidle0" });
+  await wait(300);
+  await shot(page, "notfound-375");
+
+  // 桌面：首页 + 个人页 + 灰度
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
   await page.goto(BASE, { waitUntil: "networkidle0" });
+  await wait(400);
   await shot(page, "home-1440");
 
-  // 灰度版，检查层级是否还成立
+  await page.goto(`${BASE}/jiangye`, { waitUntil: "networkidle0" });
+  await wait(600);
+  await shot(page, "profile-1440");
   await page.evaluate(() => {
     document.documentElement.style.filter = "grayscale(1)";
   });
-  await shot(page, "home-1440-gray");
+  await wait(200);
+  await shot(page, "profile-1440-gray");
   await page.evaluate(() => {
     document.documentElement.style.filter = "";
   });
 
+  // 登录进后台
   await page.goto(`${BASE}/login`, { waitUntil: "networkidle0" });
-  await page.type('input[type="password"]', "link3c");
+  await page.type("input[autocomplete='username']", "jiangye");
+  await page.type("input[type='password']", "link3c");
   await Promise.all([
-    page.click('button[type="submit"]'),
-    page.waitForFunction(() => location.pathname === "/admin", { timeout: 20000 }),
+    page.click("button[type='submit']"),
+    page.waitForFunction(() => location.pathname === "/dashboard", { timeout: 20000 }),
   ]);
 
   await page.setViewport({ width: 1440, height: 1080, deviceScaleFactor: 1 });
   for (const [route, name] of [
-    ["/admin", "admin-overview"],
-    ["/admin/links", "admin-links"],
-    ["/admin/shorts", "admin-shorts"],
-    ["/admin/appearance", "admin-appearance"],
-    ["/admin/profile", "admin-profile"],
-    ["/admin/settings", "admin-settings"],
+    ["/dashboard", "dashboard-overview"],
+    ["/dashboard/links", "dashboard-links"],
+    ["/dashboard/socials", "dashboard-socials"],
+    ["/dashboard/shorts", "dashboard-shorts"],
+    ["/dashboard/appearance", "dashboard-appearance"],
+    ["/dashboard/profile", "dashboard-profile"],
+    ["/dashboard/settings", "dashboard-settings"],
   ]) {
     await page.goto(BASE + route, { waitUntil: "networkidle0" });
-    await new Promise((r) => setTimeout(r, 400));
-    await shot(page, name, route === "/admin" ? true : true);
+    await wait(400);
+    await shot(page, name, true);
   }
 
   // 后台移动端
   await page.setViewport({ width: 375, height: 812, deviceScaleFactor: 2 });
-  await page.goto(`${BASE}/admin`, { waitUntil: "networkidle0" });
-  await shot(page, "admin-375", true);
+  await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle0" });
+  await wait(400);
+  await shot(page, "dashboard-375", true);
 } finally {
   await browser.close();
 }

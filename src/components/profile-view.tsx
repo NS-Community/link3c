@@ -1,10 +1,10 @@
-import { PlatformGlyph } from "@/components/platform-glyph";
 import { platformLabel } from "@/lib/platforms";
+import { PlatformGlyph } from "@/components/platform-glyph";
 import ShareSheet from "@/components/share-sheet";
 import UiIcon from "@/components/ui-icon";
 import ViewTracker from "@/components/view-tracker";
 import AnimatedContent from "@/components/reactbits/animated-content";
-import type { Database, LinkItem, SocialItem } from "@/lib/types";
+import type { LinkItem, SocialItem, User } from "@/lib/types";
 
 function Avatar({ name, src }: { name: string; src: string }) {
   if (src) {
@@ -38,12 +38,12 @@ function SocialRow({ socials }: { socials: SocialItem[] }) {
   );
 }
 
-function LinkRow({ link }: { link: LinkItem }) {
+function LinkRow({ slug, link }: { slug: string; link: LinkItem }) {
   return (
     <li>
       <a
         className={`link-row${link.featured ? " link-row--featured" : ""}`}
-        href={`/go/${link.id}`}
+        href={`/go/${slug}/${link.id}`}
         title={link.hint || link.title}
         rel="nofollow"
       >
@@ -59,10 +59,11 @@ function LinkRow({ link }: { link: LinkItem }) {
   );
 }
 
-export default function ProfileView({ db }: { db: Database }) {
-  const { profile } = db;
-  const links = db.links.filter((link) => link.enabled);
-  const socials = db.socials.filter((social) => social.enabled);
+export default function ProfileView({ user, preview = false }: { user: User; preview?: boolean }) {
+  const { profile } = user;
+  const links = user.links.filter((link) => link.enabled);
+  const socials = user.socials.filter((social) => social.enabled);
+  const name = profile.name || user.slug;
 
   return (
     <div
@@ -71,22 +72,24 @@ export default function ProfileView({ db }: { db: Database }) {
       data-accent={profile.theme.accent}
       style={{ ["--radius" as string]: `${profile.theme.radius}px` }}
     >
-      <ViewTracker slug={profile.slug} />
+      <ViewTracker slug={user.slug} />
       <div className="profile-shell">
         <div className="profile-utility">
-          <ShareSheet slug={profile.slug} shareText={profile.shareText} />
+          <ShareSheet slug={user.slug} shareText={profile.shareText || `${name}的链接页`} />
         </div>
 
         <AnimatedContent y={5}>
           <header className="profile-head">
-            <Avatar name={profile.name} src={profile.avatar} />
-            <h1 className="profile-name">{profile.name}</h1>
+            <Avatar name={name} src={profile.avatar} />
+            <h1 className="profile-name">{name}</h1>
             {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
-            <p className="profile-meta">
-              {profile.role ? <span>{profile.role}</span> : null}
-              {profile.role && profile.location ? <span className="dot" aria-hidden="true" /> : null}
-              {profile.location ? <span>{profile.location}</span> : null}
-            </p>
+            {profile.role || profile.location ? (
+              <p className="profile-meta">
+                {profile.role ? <span>{profile.role}</span> : null}
+                {profile.role && profile.location ? <span className="dot" aria-hidden="true" /> : null}
+                {profile.location ? <span>{profile.location}</span> : null}
+              </p>
+            ) : null}
             {socials.length > 0 ? <SocialRow socials={socials} /> : null}
           </header>
         </AnimatedContent>
@@ -94,15 +97,17 @@ export default function ProfileView({ db }: { db: Database }) {
         {links.length > 0 ? (
           <ul className="link-list">
             {links.map((link) => (
-              <LinkRow key={link.id} link={link} />
+              <LinkRow key={link.id} slug={user.slug} link={link} />
             ))}
           </ul>
         ) : (
-          <p className="profile-empty">还没有公开的链接，等主人整理好再来。</p>
+          <p className="profile-empty">
+            页面刚建好，还没有公开的链接。{preview ? "去后台加一条试试。" : "过两天再来看看。"}
+          </p>
         )}
 
         <footer className="profile-foot">
-          <span>{profile.footer}</span>
+          <span>{profile.footer || "link3c · 自助链接页"}</span>
         </footer>
       </div>
     </div>

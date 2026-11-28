@@ -1,48 +1,82 @@
-import type { Metadata } from "next";
-import ProfileView from "@/components/profile-view";
-import { getDB } from "@/lib/db";
-import type { AccentKey, Database, ToneKey } from "@/lib/types";
+import Link from "next/link";
+import ClaimForm from "@/components/home/claim-form";
+import Directory, { type DirectoryItem } from "@/components/home/directory";
+import UiIcon from "@/components/ui-icon";
+import { requestOrigin } from "@/lib/origin";
+import { listUsers } from "@/lib/pages";
 
 export const dynamic = "force-dynamic";
 
-const ACCENTS: AccentKey[] = ["moss", "ink", "ochre", "graphite", "brick"];
-const TONES: ToneKey[] = ["paper", "warm", "cool", "dark"];
+export default async function HomePage() {
+  const users = await listUsers();
+  const host = (await requestOrigin()).replace(/^https?:\/\//, "");
 
-export async function generateMetadata(): Promise<Metadata> {
-  const db = await getDB();
-  const { profile } = db;
-  return {
-    title: profile.seoTitle || profile.name,
-    description: profile.seoDescription || profile.bio,
-    openGraph: {
-      title: profile.seoTitle || profile.name,
-      description: profile.seoDescription || profile.bio,
-      type: "profile",
-      images: profile.avatar ? [profile.avatar] : undefined,
-    },
-    alternates: { canonical: `/${profile.slug}` },
-  };
-}
+  const items: DirectoryItem[] = users.map((user) => ({
+    slug: user.slug,
+    name: user.profile.name || user.slug,
+    role: user.profile.role,
+    avatar: user.profile.avatar,
+    links: user.links.filter((link) => link.enabled).length,
+    accent: user.profile.theme.accent,
+  }));
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+  return (
+    <div className="home">
+      <header className="home-top">
+        <Link href="/" className="home-brand">
+          <span className="brand-mark">
+            <UiIcon name="link-2" size={14} />
+          </span>
+          <span>link3c</span>
+        </Link>
+        <nav className="home-nav">
+          <Link href="/login" className="btn btn-sm">
+            登录
+          </Link>
+          <Link href="/register" className="btn btn-sm btn-primary">
+            创建页面
+          </Link>
+        </nav>
+      </header>
 
-export default async function HomePage({ searchParams }: { searchParams: SearchParams }) {
-  const sp = await searchParams;
-  const db = await getDB();
+      <main className="home-main">
+        <section className="claim">
+          <h1 className="claim-title">把你的入口，收进一个链接里</h1>
+          <p className="claim-sub">
+            视频、店铺、公众号、预约表和联系方式。一个地址发出去，别人点开就能找到你。
+          </p>
+          <ClaimForm host={host} />
+        </section>
 
-  // 后台外观页的预览参数：只覆盖主题，不落库。
-  if (sp.preview === "1") {
-    const accent = typeof sp.accent === "string" ? (sp.accent as AccentKey) : db.profile.theme.accent;
-    const tone = typeof sp.tone === "string" ? (sp.tone as ToneKey) : db.profile.theme.tone;
-    const radius = Number(sp.radius) || db.profile.theme.radius;
-    if (ACCENTS.includes(accent) && TONES.includes(tone)) {
-      const preview: Database = {
-        ...db,
-        profile: { ...db.profile, theme: { accent, tone, radius } },
-      };
-      return <ProfileView db={preview} />;
-    }
-  }
+        <Directory items={items} />
 
-  return <ProfileView db={db} />;
+        <section className="facts" aria-label="说明">
+          <div className="fact">
+            <span className="fact-label">一份数据</span>
+            <p>主页、短链、二维码指向同一份内容。改一次，三个地方一起变。</p>
+          </div>
+          <div className="fact">
+            <span className="fact-label">数据归你</span>
+            <p>每条链接的点击、每天的浏览、来源和设备都记在你自己页面上，随时能导成 JSON。</p>
+          </div>
+          <div className="fact">
+            <span className="fact-label">可以搬走</span>
+            <p>代码在 GitHub。想用自己域名，接 Vercel 部署，几步就完。</p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="home-foot">
+        <span>link3c · 开源的链接聚合页</span>
+        <span className="home-foot-links">
+          <a href="https://github.com/NS-Community/link3c" target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <Link href="/login">登录</Link>
+        </span>
+      </footer>
+
+      <p className="home-demo">示例账号 jiangye / link3c，可以先登进去看后台长什么样。</p>
+    </div>
+  );
 }

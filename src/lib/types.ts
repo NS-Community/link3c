@@ -27,7 +27,6 @@ export type Theme = {
 };
 
 export type Profile = {
-  slug: string;
   name: string;
   role: string;
   bio: string;
@@ -82,12 +81,21 @@ export type Stats = {
   devices: Record<string, number>;
 };
 
-export type Database = {
-  version: number;
+/** 一个注册用户 = 一个公开主页，地址是 /slug。 */
+export type User = {
+  id: string;
+  slug: string;
+  passwordHash: string;
+  createdAt: string;
   profile: Profile;
   links: LinkItem[];
   socials: SocialItem[];
   shorts: ShortLink[];
   stats: Stats;
+};
+
+export type Database = {
+  version: number;
+  users: User[];
   updatedAt: string;
 };

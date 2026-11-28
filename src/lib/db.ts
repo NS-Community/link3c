@@ -1,13 +1,13 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { makeSeed } from "./seed";
-import type { Database } from "./types";
+import { makeSeed, seedPasswordHash } from "./seed";
+import type { Database, Profile, User } from "./types";
 
 /**
  * 存储层：三种后端共用一套数据结构。
  * - kv：配置了 Upstash / Vercel KV 时，线上写入可持久化。
  * - file：本地开发与自建 Node 主机，写入 .data/store.json。
- * - memory：Vercel 上未配置 KV 时的兜底，只读演示（重启即恢复种子）。
+ * - memory：Vercel 上未配置 KV 时的兜底，只读演示。
  */
 const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
 const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
@@ -60,27 +60,54 @@ async function writeFileStore(db: Database): Promise<void> {
   await fs.rename(/* turbopackIgnore: true */ tmp, DATA_FILE);
 }
 
-function normalize(db: Database): Database {
-  const seed = makeSeed();
+const DEFAULT_PROFILE: Profile = {
+  name: "",
+  role: "",
+  bio: "",
+  location: "",
+  avatar: "",
+  shareText: "",
+  footer: "link3c · 自助链接页",
+  seoTitle: "",
+  seoDescription: "",
+  theme: { accent: "moss", tone: "paper", radius: 10 },
+};
+
+function normalizeUser(user: User): User {
   return {
-    ...seed,
-    ...db,
-    profile: { ...seed.profile, ...db.profile, theme: { ...seed.profile.theme, ...db.profile.theme } },
-    links: (db.links || []).sort((a, b) => a.order - b.order),
-    socials: (db.socials || []).sort((a, b) => a.order - b.order),
-    shorts: (db.shorts || []).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
+    ...user,
+    passwordHash: user.passwordHash || seedPasswordHash("link3c"),
+    profile: {
+      ...DEFAULT_PROFILE,
+      ...user.profile,
+      name: user.profile?.name || user.slug,
+      theme: { ...DEFAULT_PROFILE.theme, ...user.profile?.theme },
+    },
+    links: (user.links || []).slice().sort((a, b) => a.order - b.order),
+    socials: (user.socials || []).slice().sort((a, b) => a.order - b.order),
+    shorts: (user.shorts || []).slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
     stats: {
-      days: db.stats?.days || {},
-      referrers: db.stats?.referrers || {},
-      devices: db.stats?.devices || {},
+      days: user.stats?.days || {},
+      referrers: user.stats?.referrers || {},
+      devices: user.stats?.devices || {},
     },
   };
+}
+
+function normalize(db: Database): Database {
+  // 旧版本是单主页结构，没有 users 字段，直接换成新的示例数据。
+  if (!Array.isArray(db.users) || db.users.length === 0) return makeSeed();
+  return { version: 2, users: db.users.map(normalizeUser), updatedAt: db.updatedAt };
 }
 
 async function load(): Promise<Database> {
   if (storageMode === "kv") {
     const db = await readKV();
-    if (db) return normalize(db);
+    if (db) {
+      const shaped = normalize(db);
+      if (!Array.isArray(db.users) || db.users.length === 0) await writeKV(shaped);
+      return shaped;
+    }
     const seed = makeSeed();
     await writeKV(seed);
     return seed;
@@ -90,7 +117,11 @@ async function load(): Promise<Database> {
     return memoryCache;
   }
   const db = await readFileStore();
-  if (db) return normalize(db);
+  if (db) {
+    const shaped = normalize(db);
+    if (!Array.isArray(db.users) || db.users.length === 0) await writeFileStore(shaped);
+    return shaped;
+  }
   const seed = makeSeed();
   await writeFileStore(seed);
   return seed;
