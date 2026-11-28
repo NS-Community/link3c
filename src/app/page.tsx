@@ -2,6 +2,7 @@ import Link from "next/link";
 import ClaimForm from "@/components/home/claim-form";
 import Directory, { type DirectoryItem } from "@/components/home/directory";
 import UiIcon from "@/components/ui-icon";
+import { storageMode } from "@/lib/db";
 import { requestOrigin } from "@/lib/origin";
 import { listUsers } from "@/lib/pages";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const users = await listUsers();
   const host = (await requestOrigin()).replace(/^https?:\/\//, "");
+  const demo = storageMode === "memory";
 
   const items: DirectoryItem[] = users.map((user) => ({
     slug: user.slug,
@@ -45,7 +47,7 @@ export default async function HomePage() {
           <p className="claim-sub">
             视频、店铺、公众号、预约表和联系方式。一个地址发出去，别人点开就能找到你。
           </p>
-          <ClaimForm host={host} />
+          <ClaimForm host={host} disabled={demo} />
         </section>
 
         <Directory items={items} />

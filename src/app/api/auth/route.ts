@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSession, destroySession, verifyPasswordHash } from "@/lib/auth";
+import { canPersist } from "@/lib/db";
 import { getUserBySlug, registerUser } from "@/lib/pages";
 
 export async function POST(request: Request) {
@@ -13,6 +14,12 @@ export async function POST(request: Request) {
   }
 
   if (body?.action === "register") {
+    if (!canPersist()) {
+      return NextResponse.json(
+        { ok: false, error: "站点还没接持久化存储，注册后重启会丢，暂时不能创建" },
+        { status: 503 },
+      );
+    }
     const result = await registerUser({
       slug: body.slug ?? "",
       password: body.password ?? "",

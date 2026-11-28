@@ -6,7 +6,15 @@ import Link from "next/link";
 import UiIcon from "@/components/ui-icon";
 
 /** 首页与注册页共用的「认领地址」表单。 */
-export default function ClaimForm({ host, compact = false }: { host: string; compact?: boolean }) {
+export default function ClaimForm({
+  host,
+  compact = false,
+  disabled = false,
+}: {
+  host: string;
+  compact?: boolean;
+  disabled?: boolean;
+}) {
   const router = useRouter();
   const [slug, setSlug] = useState("");
   const [password, setPassword] = useState("");
@@ -77,14 +85,20 @@ export default function ClaimForm({ host, compact = false }: { host: string; com
 
       {error ? <div className="login-error">{error}</div> : null}
 
-      <button className="btn btn-primary claim-submit" type="submit" disabled={busy}>
+      <button className="btn btn-primary claim-submit" type="submit" disabled={busy || disabled}>
         <UiIcon name="circle-plus" size={15} color="#fff" />
         {busy ? "正在创建…" : "创建我的页面"}
       </button>
 
-      <p className="hint" style={{ margin: 0 }}>
-        已经有页面？<Link href="/login" style={{ color: "var(--accent)" }}>直接登录</Link>
-      </p>
+      {disabled ? (
+        <p className="hint" style={{ margin: 0 }}>
+          当前站点运行在演示模式（没有接 KV 存储），注册会随实例重启丢失，先关掉了入口。
+        </p>
+      ) : (
+        <p className="hint" style={{ margin: 0 }}>
+          已经有页面？<Link href="/login" style={{ color: "var(--accent)" }}>直接登录</Link>
+        </p>
+      )}
     </form>
   );
 }
