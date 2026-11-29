@@ -18,7 +18,17 @@ export type PlatformKey =
 
 export type AccentKey = "moss" | "ink" | "ochre" | "graphite" | "brick";
 
-export type ToneKey = "paper" | "warm" | "cool" | "dark";
+export type ToneKey =
+  | "paper"
+  | "warm"
+  | "cool"
+  | "dark"
+  | "grid"
+  | "dot"
+  | "linen"
+  | "sage"
+  | "clay"
+  | "inkblue";
 
 export type Theme = {
   accent: AccentKey;
@@ -32,6 +42,8 @@ export type Profile = {
   bio: string;
   location: string;
   avatar: string;
+  cover: string;
+  tags: string[];
   shareText: string;
   footer: string;
   seoTitle: string;

@@ -67,6 +67,8 @@ const DEFAULT_PROFILE: Profile = {
   bio: "",
   location: "",
   avatar: "",
+  cover: "",
+  tags: [],
   shareText: "",
   footer: "link3c · 自助链接页",
   seoTitle: "",
@@ -84,6 +86,7 @@ function normalizeUser(user: User): User {
       ...DEFAULT_PROFILE,
       ...user.profile,
       name: user.profile?.name || user.slug,
+      tags: Array.isArray(user.profile?.tags) ? user.profile.tags.slice(0, 6) : [],
       theme: { ...DEFAULT_PROFILE.theme, ...user.profile?.theme },
     },
     blocks: blocksSource

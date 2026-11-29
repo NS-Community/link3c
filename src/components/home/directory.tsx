@@ -9,6 +9,8 @@ export type DirectoryItem = {
   name: string;
   role: string;
   avatar: string;
+  tone: string;
+  accent: string;
   links: number;
   modules?: number;
 };
@@ -23,9 +25,9 @@ export default function Directory({ items }: { items: DirectoryItem[] }) {
   }, [items, query]);
 
   return (
-    <section className="directory" aria-label="最近的页面">
+    <section className="directory directory--cards" aria-label="最近的页面">
       <div className="directory-head">
-        <h2 className="directory-title">
+        <h2 className="section-title directory-title">
           最近创建的页面
           <span className="directory-count">{items.length}</span>
         </h2>
@@ -39,33 +41,44 @@ export default function Directory({ items }: { items: DirectoryItem[] }) {
           />
         </label>
       </div>
-      <p className="directory-sub">新的排在前面。点进去看别人怎么放模块。</p>
+      <p className="section-sub directory-sub">新的排在前面。每张卡片的底色就是那位用户选的。</p>
 
       {filtered.length === 0 ? (
         <p className="directory-empty">没有匹配的页面。换个词，或者自己占一个地址。</p>
       ) : (
-        <div className="directory-list">
+        <div className="dir-grid">
           {filtered.map((item) => (
-            <Link key={item.slug} href={`/${item.slug}`} className="directory-row">
-              <span className="directory-avatar">
-                {item.avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.avatar} alt="" width={36} height={36} />
-                ) : (
-                  item.name.slice(0, 1)
-                )}
-              </span>
-              <span className="directory-main">
-                <span className="directory-name">{item.name}</span>
-                <span className="directory-meta">
-                  @{item.slug}
-                  {item.role ? <> · {item.role}</> : null}
-                  {item.modules ? <> · {item.modules} 个模块</> : item.links ? <> · {item.links} 条链接</> : null}
+            <Link
+              key={item.slug}
+              href={`/${item.slug}`}
+              className="dir-card"
+              data-tone={item.tone}
+              data-accent={item.accent}
+            >
+              <div className="dir-card-top">
+                <span className="dir-avatar">
+                  {item.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.avatar} alt="" width={40} height={40} />
+                  ) : (
+                    item.name.slice(0, 1)
+                  )}
                 </span>
-              </span>
-              <span className="directory-go">
-                <UiIcon name="arrow-up-right" size={13} />
-              </span>
+                <span className="dir-main">
+                  <span className="dir-name">{item.name}</span>
+                  <span className="dir-meta">
+                    @{item.slug}
+                    {item.role ? <> · {item.role}</> : null}
+                  </span>
+                </span>
+                <span className="dir-go">
+                  <UiIcon name="arrow-up-right" size={13} />
+                </span>
+              </div>
+              <div className="dir-card-foot">
+                <span>{item.modules ?? item.links} 个模块</span>
+                <span className="dir-tone" aria-hidden="true" />
+              </div>
             </Link>
           ))}
         </div>

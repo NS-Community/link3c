@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const ACCENTS: Theme["accent"][] = ["moss", "ink", "ochre", "graphite", "brick"];
-const TONES: Theme["tone"][] = ["paper", "warm", "cool", "dark"];
+const TONES: Theme["tone"][] = ["paper", "warm", "cool", "dark", "grid", "dot", "linen", "sage", "clay", "inkblue"];
 
 function previewTheme(theme: Theme, search: Record<string, string | string[] | undefined>): Theme {
   const value = (key: string) => (typeof search[key] === "string" ? (search[key] as string) : undefined);

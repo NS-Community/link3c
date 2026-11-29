@@ -9,11 +9,12 @@ import type { Profile } from "@/lib/types";
 
 type FormState = Pick<
   Profile,
-  "name" | "role" | "bio" | "location" | "avatar" | "shareText" | "footer" | "seoTitle" | "seoDescription"
+  "name" | "role" | "bio" | "location" | "avatar" | "cover" | "shareText" | "footer" | "seoTitle" | "seoDescription"
 > & { slug: string };
 
 export default function ProfileForm({ profile, origin, slug }: { profile: Profile; origin: string; slug: string }) {
   const { run, busy, toast, setToast } = useDashboard();
+  const [tags, setTags] = useState(profile.tags.join("、"));
   const [form, setForm] = useState<FormState>({
     name: profile.name,
     slug,
@@ -21,6 +22,7 @@ export default function ProfileForm({ profile, origin, slug }: { profile: Profil
     bio: profile.bio,
     location: profile.location,
     avatar: profile.avatar,
+    cover: profile.cover,
     shareText: profile.shareText,
     footer: profile.footer,
     seoTitle: profile.seoTitle,
@@ -30,7 +32,7 @@ export default function ProfileForm({ profile, origin, slug }: { profile: Profil
   const set = (key: keyof FormState, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const save = async () => {
-    const result = await run("profile.update", form, "资料已保存");
+    const result = await run("profile.update", { ...form, tags }, "资料已保存");
     if (result.ok && form.slug !== slug) setToast("地址已改，旧地址会 404，记得更新要发出去的地方");
   };
 
@@ -101,6 +103,28 @@ export default function ProfileForm({ profile, origin, slug }: { profile: Profil
                 value={form.avatar}
                 onChange={(e) => set("avatar", e.target.value)}
                 placeholder="/avatar.png 或 https://..."
+              />
+            </label>
+          </div>
+
+          <div className="form-grid form-grid--2">
+            <label className="field">
+              <span className="field-label">封面图地址（横图，可留空）</span>
+              <input
+                className="input"
+                value={form.cover}
+                onChange={(e) => set("cover", e.target.value)}
+                placeholder="/cover.jpg"
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">标签（顿号或逗号分开，最多 6 个）</span>
+              <input
+                className="input"
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+                placeholder="剪辑、Minecraft、接稿"
+                maxLength={80}
               />
             </label>
           </div>

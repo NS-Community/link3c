@@ -80,14 +80,20 @@ try {
     document.documentElement.style.filter = "";
   });
 
-  // 登录进后台
+  // 登录进后台：直接打接口，避免表单提交后偶发不跳转
   await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.type("input[autocomplete='username']", "jiangye");
-  await page.type("input[type='password']", "link3c");
-  await Promise.all([
-    page.click("button[type='submit']"),
-    page.waitForFunction(() => location.pathname === "/dashboard", { timeout: 20000 }),
-  ]);
+  await wait(300);
+  const login = await page.evaluate(async () => {
+    const res = await fetch("/api/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "login", slug: "jiangye", password: "link3c" }),
+    });
+    return { status: res.status, body: await res.text() };
+  });
+  if (login.status !== 200) throw new Error(`登录失败 ${login.status} ${login.body}`);
+  await page.goto(`${BASE}/dashboard`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await wait(400);
 
   await page.setViewport({ width: 1440, height: 1080, deviceScaleFactor: 1 });
   for (const [route, name] of [

@@ -969,3 +969,18 @@
     width: 100%;
   }
 }
+
+.tone-preview {
+  background-color: var(--bg);
+}
+
+.tone-preview-surface {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.tone-preview-ink {
+  background: var(--ink);
+  opacity: 0.35;
+  width: 34%;
+}

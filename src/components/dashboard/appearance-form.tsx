@@ -4,6 +4,7 @@ import { useState } from "react";
 import SwipeToast from "@/components/reactbits/swipe-toast";
 import UiIcon from "@/components/ui-icon";
 import { useDashboard } from "@/components/dashboard/use-dashboard";
+import { TONES } from "@/lib/tones";
 import type { AccentKey, Theme, ToneKey } from "@/lib/types";
 
 const ACCENTS: { key: AccentKey; label: string; hex: string }[] = [
@@ -12,13 +13,6 @@ const ACCENTS: { key: AccentKey; label: string; hex: string }[] = [
   { key: "ochre", label: "赭石", hex: "#8a6a3c" },
   { key: "graphite", label: "石墨", hex: "#4a4a48" },
   { key: "brick", label: "砖红", hex: "#8c4c3f" },
-];
-
-const TONES: { key: ToneKey; label: string; bg: string; surface: string; ink: string }[] = [
-  { key: "paper", label: "灰白", bg: "#fafafa", surface: "#ffffff", ink: "#1b1b1a" },
-  { key: "warm", label: "暖白", bg: "#f7f5f0", surface: "#fffdfa", ink: "#1f1c17" },
-  { key: "cool", label: "冷灰", bg: "#f2f4f4", surface: "#ffffff", ink: "#1a1c1d" },
-  { key: "dark", label: "深色", bg: "#121313", surface: "#181a19", ink: "#ececeb" },
 ];
 
 const RADII = [8, 10, 12];
@@ -85,9 +79,9 @@ export default function AppearanceForm({ theme, slug }: { theme: Theme; slug: st
                   data-active={tone === item.key}
                   onClick={() => setTone(item.key)}
                 >
-                  <div className="tone-preview" style={{ background: item.bg, color: item.ink }}>
-                    <i style={{ background: item.surface, border: "1px solid rgba(0,0,0,0.08)" }} />
-                    <i style={{ background: item.ink, opacity: 0.35, width: "34%" }} />
+                  <div className="tone-preview" data-tone={item.key}>
+                    <i className="tone-preview-surface" />
+                    <i className="tone-preview-ink" />
                   </div>
                   <span className="tone-name">{item.label}</span>
                 </button>

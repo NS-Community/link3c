@@ -4,7 +4,7 @@ import ShareSheet from "@/components/share-sheet";
 import UiIcon from "@/components/ui-icon";
 import ViewTracker from "@/components/view-tracker";
 import AnimatedContent from "@/components/reactbits/animated-content";
-import { CopyBlock, FormBlock, MusicToggle, PagePopup, VideoBlock } from "@/components/profile-extras";
+import { CopyBlock, FormBlock, MusicToggle, PageNav, PagePopup, VideoBlock } from "@/components/profile-extras";
 import { audioSource, mapHref } from "@/lib/blocks";
 import { siteOrigin } from "@/lib/format";
 import type { Block, SocialItem, User } from "@/lib/types";
@@ -109,7 +109,7 @@ function BlockView({ block, slug }: { block: Block; slug: string }) {
       return <LinkRow slug={slug} block={block} icon="file-text" />;
     case "group":
       return (
-        <div className="block-group">
+        <div className="block-group" id={`group-${block.id}`}>
           <span>{block.title}</span>
         </div>
       );
@@ -178,7 +178,10 @@ export default function ProfileView({ user, preview = false }: { user: User; pre
   const { profile, settings } = user;
   const blocks = user.blocks.filter((block) => block.enabled);
   const socials = user.socials.filter((social) => social.enabled);
+  const groups = blocks.filter((block) => block.type === "group" && block.title);
   const name = profile.name || user.slug;
+  const updated = blocks.reduce((latest, block) => (block.createdAt > latest ? block.createdAt : latest), "");
+  const updatedLabel = updated ? `${updated.slice(5, 7)} 月 ${updated.slice(8, 10)} 日` : "";
 
   return (
     <div
@@ -190,7 +193,14 @@ export default function ProfileView({ user, preview = false }: { user: User; pre
       <ViewTracker slug={user.slug} />
       {settings.popup.enabled ? <PagePopup slug={user.slug} popup={settings.popup} /> : null}
 
-      <div className="profile-shell">
+      {profile.cover ? (
+        <div className="profile-cover">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={profile.cover} alt={`${name} 的封面`} />
+        </div>
+      ) : null}
+
+      <div className={`profile-shell${profile.cover ? " profile-shell--cover" : ""}`}>
         <div className="profile-utility">
           {settings.music ? <MusicToggle src={settings.music} /> : null}
           <ShareSheet slug={user.slug} shareText={profile.shareText || `${name}的链接页`} />
@@ -209,8 +219,19 @@ export default function ProfileView({ user, preview = false }: { user: User; pre
               </p>
             ) : null}
             {socials.length > 0 ? <SocialRow socials={socials} /> : null}
+            {profile.tags.length > 0 ? (
+              <div className="profile-tags">
+                {profile.tags.map((tag) => (
+                  <span key={tag} className="profile-tag">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </header>
         </AnimatedContent>
+
+        <PageNav items={groups.map((group) => ({ id: group.id, title: group.title }))} />
 
         {blocks.length > 0 ? (
           <div className="block-stack">
@@ -225,6 +246,7 @@ export default function ProfileView({ user, preview = false }: { user: User; pre
         )}
 
         <footer className="profile-foot">
+          {updatedLabel ? <span>内容更新于 {updatedLabel}</span> : null}
           {settings.showBranding ? <span>{profile.footer || "link3c · 自助链接页"}</span> : null}
         </footer>
       </div>

@@ -166,7 +166,7 @@ Check "JSON 导出带 slug" (($r.Content | ConvertFrom-Json).slug -eq $slug)
 
 # 12. 公开页面
 $r = Invoke-WebRequest -Uri "$Base/" -SkipHttpErrorCheck -UseBasicParsing
-Check "产品首页可访问" ($r.StatusCode -eq 200 -and $r.Content -like "*创建一个链接页*")
+Check "产品首页可访问" ($r.StatusCode -eq 200 -and $r.Content -like "*主页上能放什么*")
 $r = Invoke-WebRequest -Uri "$Base/register" -SkipHttpErrorCheck -UseBasicParsing
 Check "注册页可访问" ($r.StatusCode -eq 200)
 $r = Invoke-WebRequest -Uri "$Base/login" -SkipHttpErrorCheck -UseBasicParsing

@@ -8,7 +8,7 @@ import { renameUserSlug } from "@/lib/pages";
 import type { AccentKey, Block, BlockType, LinkItem, SocialItem, ToneKey, User } from "@/lib/types";
 
 const ACCENTS: AccentKey[] = ["moss", "ink", "ochre", "graphite", "brick"];
-const TONES: ToneKey[] = ["paper", "warm", "cool", "dark"];
+const TONES: ToneKey[] = ["paper", "warm", "cool", "dark", "grid", "dot", "linen", "sage", "clay", "inkblue"];
 const LAYOUTS: Block["layout"][] = ["single", "wide", "carousel", "grid"];
 
 function str(value: unknown, max = 240): string {
@@ -115,6 +115,14 @@ export async function POST(request: Request) {
           profile.bio = str(p.bio, 200);
           profile.location = str(p.location, 40);
           profile.avatar = str(p.avatar, 400);
+          profile.cover = str(p.cover, 400);
+          profile.tags = Array.isArray(p.tags)
+            ? p.tags.map((tag) => str(tag, 12)).filter(Boolean).slice(0, 6)
+            : str(p.tags, 80)
+                .split(/[,，、]/)
+                .map((tag) => tag.trim())
+                .filter(Boolean)
+                .slice(0, 6);
           profile.shareText = str(p.shareText, 120);
           profile.footer = str(p.footer, 60);
           profile.seoTitle = str(p.seoTitle, 80);

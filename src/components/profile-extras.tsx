@@ -239,6 +239,29 @@ export function VideoBlock({ block }: { block: Block }) {
   );
 }
 
+/** 页面有多个分组时，给一条可横滑的目录，点了滚到对应一段。 */
+export function PageNav({ items }: { items: { id: string; title: string }[] }) {
+  if (items.length < 2) return null;
+
+  const go = (id: string) => {
+    const target = document.getElementById(`group-${id}`);
+    if (!target) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  };
+
+  return (
+    <nav className="page-nav" aria-label="页面目录">
+      <span className="page-nav-label">目录</span>
+      {items.map((item) => (
+        <button key={item.id} type="button" className="page-nav-chip" onClick={() => go(item.id)}>
+          {item.title}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 /** 背景音乐：默认不自动播放，点一下才开始。 */export function MusicToggle({ src }: { src: string }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
